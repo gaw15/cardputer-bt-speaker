@@ -1,7 +1,5 @@
 # BT Speaker for Cardputer Zero
 
-**English** | [Русский](README.ru.md)
-
 [![Build .deb](https://github.com/gaw15/cardputer-bt-speaker/actions/workflows/release.yml/badge.svg)](https://github.com/gaw15/cardputer-bt-speaker/actions/workflows/release.yml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 

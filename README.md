@@ -1,173 +1,126 @@
-# Cardputer Zero Bluetooth Speaker
+# BT Speaker for Cardputer Zero
 
-Turn an **M5Stack Cardputer Zero** into a Bluetooth speaker with a simple **ON/OFF** UI.
+**English** | [Русский](README.ru.md)
 
-![Cardputer Zero Bluetooth Speaker screenshot](screenshot.png)
+[![Build .deb](https://github.com/gaw15/cardputer-bt-speaker/actions/workflows/release.yml/badge.svg)](https://github.com/gaw15/cardputer-bt-speaker/actions/workflows/release.yml)
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 
-## Overview
+Turns an **M5Stack Cardputer Zero** into a Bluetooth speaker. Press **ON**, connect your phone or
+PC to `CardputerZero-Speaker`, and its sound plays through the Cardputer. Press **OFF** and your
+previous Bluetooth and audio settings come back.
 
-This project is a Rust + SDL2 application for **Cardputer Zero** (Linux / Raspberry Pi CM0, Debian/arm64).  
-It provides a small 320x170 interface with two main buttons:
+![BT Speaker main screen](screenshots/main.png)
 
-- **ON** — enables Bluetooth speaker mode (A2DP sink)
-- **OFF** — stops speaker mode and restores previous Bluetooth settings
+## What it does
 
-It also includes volume controls (`VOL-` / `VOL+`, `-` / `+` keys).
+A Cardputer Zero runs Linux and has both Bluetooth and a speaker, but using it as a wireless speaker
+normally means typing a series of `bluetoothctl` and audio commands. This app does that with one button.
 
-## Features
+- **One-button speaker mode**: the device becomes visible and accepts audio over Bluetooth (A2DP).
+- **Volume control** in 5% steps, up to 150% with PipeWire or PulseAudio.
+- **Puts things back**: Bluetooth name, visibility, power state and DAC levels are saved on ON and restored on OFF or exit.
+- **Crash recovery**: if the app is killed or the battery dies, the saved settings can be restored at the next start.
+- **Works with** PipeWire, PulseAudio or BlueALSA.
 
-- Simple fullscreen-friendly UI for Cardputer Zero (320x170)
-- **ON/OFF** speaker mode toggle
-- Volume control (5% step, up to 150%)
-- Bluetooth agent handling for pairing (uses `bt-agent` when available, fallback to `bluetoothctl`)
-- PipeWire: routing left to WirePlumber; PulseAudio: `module-loopback` for `bluez_source` inputs
-- BlueALSA fallback (`bluealsa -p a2dp-sink` + `bluealsa-aplay`)
-- Restores saved Bluetooth state on OFF/exit (powered/discoverable/pairable/alias)
-- Disconnects connected devices on OFF to actually stop playback
-- ES8389 DAC boost on ON and restore on OFF (Cardputer Zero audio codec)
+Written in Rust, with an SDL2 interface made for the 320x170 screen.
 
-## Hardware / Target
+> **Status:** version 1.0.0, not in the Cardputer Zero AppStore yet.
 
-- **Device:** M5Stack Cardputer Zero
-- **OS:** Linux (Debian/arm64 image)
-- **Audio:** ES8389 codec + built-in speaker
-- **Bluetooth:** onboard Bluetooth adapter (BlueZ)
+## Install
 
-## Project Structure
+1. Open the latest successful [Build .deb run](https://github.com/gaw15/cardputer-bt-speaker/actions/workflows/release.yml)
+   and download the `deb` artifact (GitHub sign-in required). Unzip it.
+2. Copy the `.deb` to the Cardputer Zero and install it there:
 
-```text
-.
-├── Cargo.toml
-├── src/
-│   ├── main.rs        # app entry, signal handling
-│   ├── backend.rs     # Bluetooth/audio control logic
-│   └── ui.rs          # SDL2 UI
-├── app-builder.json   # AppStore metadata (version, store listing)
-├── packaging/
-│   ├── build-docker.sh  # arm64 build + .deb in Docker
-│   ├── build-deb.sh     # .deb packaging (run on Linux)
-│   ├── cardputer-bt-speaker-wrapper   # APPLaunch launcher script
-│   ├── cardputer-bt-speaker.desktop   # APPLaunch entry template
-│   └── icon.png         # 256x256 store/launcher icon
-├── screenshots/main.png # 320x170 store screenshot
-└── .github/workflows/release.yml      # CI: build .deb on native arm64
+   ```bash
+   sudo apt install ./cardputer-bt-speaker_1.0.0-1_arm64.deb
+   ```
+
+3. Start **BT Speaker** from the launcher.
+
+## Use
+
+1. Press **ON** and wait for "Bluetooth speaker mode enabled".
+2. On your phone or PC, open Bluetooth settings and connect to **CardputerZero-Speaker**. No PIN is needed.
+3. Play something.
+4. Press **OFF** when you are done.
+
+| Key | Action |
+|---|---|
+| Tab / arrows | Move between buttons |
+| Enter / Space | Press the selected button |
+| `+` / `-` | Volume up / down |
+| Esc / Q | Exit and restore settings |
+
+> **Security:** while the mode is ON, any nearby device can pair without confirmation. Turn it OFF when you are not using it.
+
+## How it works
+
+```mermaid
+flowchart LR
+    A[Phone or PC] -- Bluetooth A2DP --> B[BlueZ]
+    B --> C[PipeWire, PulseAudio<br>or BlueALSA]
+    C --> D[ES8389 codec]
+    D --> E[Speaker]
+    F[BT Speaker app] -. controls .-> B
+    F -. controls .-> C
+    F -. controls .-> D
 ```
 
-## Requirements
+The app does not process sound itself. It configures the standard Linux Bluetooth and audio services.
 
-### Runtime (Cardputer Zero)
+**ON**
+
+1. Saves the current Bluetooth state to `~/.local/state/bt-speaker/bluetooth_state.json`.
+2. Turns Bluetooth on, renames the device to `CardputerZero-Speaker`, makes it visible and pairable.
+3. Starts a pairing agent (`bt-agent`, or `bluetoothctl` if it is missing).
+4. Sets up the audio path:
+   - **PipeWire**: nothing to do, WirePlumber connects the Bluetooth stream to the speaker.
+   - **PulseAudio**: loads `module-loopback` for each Bluetooth source.
+   - **BlueALSA** (when neither is running): starts `bluealsa` and `bluealsa-aplay`.
+5. Saves the ES8389 DAC levels, then raises them to 100%.
+
+**OFF** stops everything the app started, disconnects connected devices, and restores the saved settings.
+
+## Troubleshooting
+
+- **No sound**: check `pactl list sinks short` and the log at `~/.local/state/bt-speaker/bt-speaker.log`.
+- **Bluetooth does not turn on**: it may be blocked, and unblocking can need root. Run `sudo rfkill unblock bluetooth`.
+- **Sound stutters**: Bluetooth and Wi-Fi may be interfering. Try turning Wi-Fi off.
+- **BlueALSA conflict**: do not run the `bluealsa` system service together with PipeWire.
+- **App was killed while ON**: start it again and press **OFF** to restore your settings.
+
+## Build from source
+
+On Debian (arm64), with stable Rust installed:
 
 ```bash
-sudo apt update
-sudo apt install -y bluez bluez-tools libsdl2-2.0-0 libsdl2-ttf-2.0-0 fonts-dejavu-core
-# Optional (if using BlueALSA instead of PipeWire A2DP sink):
-# sudo apt install -y bluez-alsa-utils
-```
-
-### Build
-
-- Rust stable
-- `pkg-config`
-- SDL2 dev packages (`libsdl2-dev`, `libsdl2-ttf-dev`)
-
-## Build
-
-### Native build (on device / Linux)
-
-```bash
+sudo apt install pkg-config libsdl2-dev libsdl2-ttf-dev
 cargo build --release
 ```
 
-### Docker cross-build (from Windows/Linux host with Docker)
+To build the `.deb` on another computer with Docker, run `packaging/build-docker.sh`.
+GitHub Actions also builds it on every push to `main`.
 
-```bash
-docker run --rm --platform linux/arm64 \
-  -v "$PWD:/work" -w /work rust:1-bookworm bash -c \
-  "apt-get update && apt-get install -y --no-install-recommends pkg-config libsdl2-dev libsdl2-ttf-dev && cargo build --release"
-```
+| Path | Contents |
+|---|---|
+| `src/main.rs` | Startup and signal handling |
+| `src/backend.rs` | Bluetooth and audio control |
+| `src/ui.rs` | SDL2 interface |
+| `packaging/` | `.deb` scripts, launcher entry, icon |
+| `app-builder.json` | AppStore listing |
 
-The binary will be at `target/release/cardputer-bt-speaker`.
+<details>
+<summary>Releasing a new version (maintainers)</summary>
 
-## Install (Cardputer Zero)
+1. Raise `version` in both `app-builder.json` and `Cargo.toml`.
+2. Push a `v*` tag. GitHub Actions builds the `.deb` and attaches it to the release.
+3. Publish with [AppBuilder](https://github.com/CardputerZero/AppBuilder): `./czdev publish --deb <file>.deb`,
+   or upload the file at [dev.cardputer.cc](https://dev.cardputer.cc).
+4. For the first release, post a short video of the app on a real device in the pull request that opens.
 
-From the Cardputer Zero AppStore, or manually from a built package:
-
-```bash
-sudo apt install ./cardputer-bt-speaker_1.0.0-1_arm64.deb
-```
-
-The package installs the binary to `/usr/bin/cardputer-bt-speaker` and an APPLaunch entry
-(`/usr/share/APPLaunch/applications/cardputer-bt-speaker.desktop`) that starts it fullscreen via
-`/usr/share/APPLaunch/bin/cardputer-bt-speaker`.
-
-## Usage
-
-Run manually:
-
-```bash
-BT_SPEAKER_FULLSCREEN=1 SDL_VIDEODRIVER=kmsdrm cardputer-bt-speaker
-```
-
-Controls:
-
-- **ON / OFF** — enable/disable Bluetooth speaker mode
-- **VOL- / VOL+** — change volume
-- **+ / -** — change volume
-- **Tab / Arrow keys** — move focus
-- **Enter / Space** — press focused button
-- **Esc / Q** — exit (cleanup is performed)
-
-## How It Works
-
-When **ON** is pressed, the app:
-
-1. Saves current Bluetooth state (`bluetoothctl show`) and ES8389 levels to `~/.local/state/bt-speaker/bluetooth_state.json`
-2. Powers on Bluetooth and unblocks rfkill
-3. Sets temporary alias (`CardputerZero-Speaker`)
-4. Enables pairing/discoverability and starts an agent
-5. Routes audio:
-   - PipeWire: WirePlumber links Bluetooth input to the default sink by itself
-   - PulseAudio: monitors for `bluez_source` and loads `module-loopback`
-   - BlueALSA: starts `bluealsa -p a2dp-sink` and `bluealsa-aplay`
-6. Boosts ES8389 DAC output for better speaker volume
-
-When **OFF** is pressed, the app:
-
-1. Stops loopback/modules and audio helper processes it started
-2. Stops Bluetooth agent
-3. Disconnects connected Bluetooth devices
-4. Restores ES8389 DAC levels
-5. Restores saved Bluetooth settings
-
-## Notes / Troubleshooting
-
-- **Security:** while speaker mode is ON, the device is discoverable and accepts pairing from **any** nearby device without confirmation (Just Works / auto-accept). Turn it OFF when not in use.
-- **Crash recovery:** if the app was killed while ON, the saved state file is kept. The next start shows a hint; press **OFF** (or ON, then OFF) to restore the original settings.
-- **rfkill:** `rfkill unblock` needs root or rfkill permissions; if Bluetooth is soft-blocked, unblock it once manually.
-
-- **No pairing code shown:** normal for `NoInputNoOutput` pairing (Just Works).
-- **No sound:** check `pactl list sinks short`, `pactl list sources short`, and `~/.local/state/bt-speaker/bt-speaker.log`.
-- **Stuttering audio:** on BCM4343A2-based setups, BT/Wi-Fi coexistence can cause drops; forcing SBC codec in WirePlumber may help.
-- **bluealsa conflict:** do not run `bluealsa` system service and PipeWire A2DP sink simultaneously.
-- The Windows build in `dist/windows-gui/` is useful for UI preview; actual Bluetooth speaker mode is intended for Linux/Cardputer Zero.
-
-## Building the package and publishing to the AppStore
-
-1. Bump `version` in both `app-builder.json` and `Cargo.toml` for every release
-   (the store only accepts a version newer than the published one).
-2. Build the `.deb` (Maintainer defaults to the author; override with `PKG_MAINTAINER`):
-   - locally with Docker: `packaging/build-docker.sh`
-   - or on GitHub: run the **Build .deb** workflow (or push a `v*` tag) and download the artifact.
-   The result is `dist/cardputer-bt-speaker_<version>-1_arm64.deb`.
-3. Publish with [AppBuilder](https://github.com/CardputerZero/AppBuilder):
-   ```bash
-   ./czdev login
-   ./czdev publish --deb dist/cardputer-bt-speaker_1.0.0-1_arm64.deb
-   ```
-   or upload the `.deb` at https://dev.cardputer.cc.
-4. The first release is reviewed by hand: post a short video of the app running on a real
-   device in the metadata PR that `czdev publish` opens.
+</details>
 
 ## License
 
-MIT, see [LICENSE](LICENSE).
+[MIT](LICENSE) © Oleksandr Havrylov

@@ -1,0 +1,26 @@
+[package]
+name = "cardputer-bt-speaker"
+version = "1.0.0"
+edition = "2021"
+description = "Bluetooth speaker app for M5Stack Cardputer Zero"
+license = "MIT"
+
+[features]
+default = ["gui"]
+gui = ["dep:sdl2"]
+
+[dependencies]
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+signal-hook = "0.3"
+
+[dependencies.sdl2]
+version = "0.37"
+optional = true
+default-features = true
+features = ["ttf"]
+
+[profile.release]
+lto = true
+codegen-units = 1
+strip = true

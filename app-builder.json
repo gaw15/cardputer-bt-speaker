@@ -1,0 +1,36 @@
+{
+  "app_name": "BT Speaker",
+  "package_name": "cardputer-bt-speaker",
+  "version": "1.0.0",
+  "bin_name": "cardputer-bt-speaker",
+  "description": "Turn Cardputer Zero into a Bluetooth speaker with ON/OFF control",
+  "store": {
+    "summary": "Bluetooth speaker (A2DP sink) with simple ON/OFF and volume control",
+    "description": "Turn M5Stack Cardputer Zero into a Bluetooth speaker. Press ON to enable Bluetooth A2DP sink mode, pair your phone or PC (the device shows up as \"CardputerZero-Speaker\") and listen through the built-in speaker. Press OFF to disconnect devices, stop speaker mode and restore your previous Bluetooth settings and audio levels. Settings are also restored after a crash. Note: while ON, any nearby device can pair without confirmation.",
+    "categories": ["Media", "Radio & Comms"],
+    "screenshots": ["screenshots/main.png"],
+    "icon": "packaging/icon.png",
+    "license": "MIT",
+    "source_repo": "https://github.com/gaw1507/cardputer-bt-speaker",
+    "author": {
+      "github": "gaw1507",
+      "display_name": "Oleksandr Havrylov"
+    },
+    "share_code": "BTSP",
+    "permissions": {
+      "camera": false,
+      "microphone": false,
+      "imu": false,
+      "network": true,
+      "additional_hardware": false,
+      "background_service": false,
+      "external_display": false
+    },
+    "locales": {
+      "ru": {
+        "title": "BT-колонка",
+        "summary": "Bluetooth-колонка (A2DP) с кнопками ВКЛ/ВЫКЛ и регулировкой громкости"
+      }
+    }
+  }
+}

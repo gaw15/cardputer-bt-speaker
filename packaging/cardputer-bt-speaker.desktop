@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=@APP_NAME@
+Comment=Bluetooth speaker mode
+Exec=/usr/share/APPLaunch/bin/@BIN_NAME@
+Icon=share/images/@BIN_NAME@.png
+Terminal=false
+Categories=Audio;Utility;
+StartupNotify=false

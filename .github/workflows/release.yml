@@ -1,0 +1,37 @@
+name: Build .deb
+
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+
+jobs:
+  deb:
+    runs-on: ubuntu-24.04-arm
+    container: rust:1-bookworm
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install build deps
+        run: |
+          apt-get update -qq
+          apt-get install -y -qq --no-install-recommends pkg-config libsdl2-dev libsdl2-ttf-dev file python3
+      - name: Test
+        run: cargo test --locked --no-default-features
+      - name: Build
+        run: |
+          cargo build --release --locked
+          install -Dm755 target/release/cardputer-bt-speaker dist/linux-aarch64-gui/cardputer-bt-speaker
+      - name: Package
+        env:
+          # Optional override: repository variable PKG_MAINTAINER
+          PKG_MAINTAINER: ${{ vars.PKG_MAINTAINER || 'Oleksandr Havrylov <gaw1507@gmail.com>' }}
+        run: packaging/build-deb.sh
+      - uses: actions/upload-artifact@v4
+        with:
+          name: deb
+          path: dist/*.deb
+      - name: Attach to release
+        if: startsWith(github.ref, 'refs/tags/')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: dist/*.deb

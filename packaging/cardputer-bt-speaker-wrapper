@@ -1,0 +1,5 @@
+#!/bin/bash
+# APPLaunch wrapper for Cardputer Zero BT Speaker
+export BT_SPEAKER_FULLSCREEN=1
+export SDL_VIDEODRIVER=kmsdrm
+exec /usr/bin/cardputer-bt-speaker "$@"

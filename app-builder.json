@@ -11,9 +11,9 @@
     "screenshots": ["screenshots/main.png"],
     "icon": "packaging/icon.png",
     "license": "MIT",
-    "source_repo": "https://github.com/gaw1507/cardputer-bt-speaker",
+    "source_repo": "https://github.com/gaw15/cardputer-bt-speaker",
     "author": {
-      "github": "gaw1507",
+      "github": "gaw15",
       "display_name": "Oleksandr Havrylov"
     },
     "share_code": "BTSP",

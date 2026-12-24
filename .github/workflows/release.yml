@@ -2,8 +2,12 @@ name: Build .deb
 
 on:
   push:
+    branches: [main]
     tags: ["v*"]
   workflow_dispatch:
+
+permissions:
+  contents: write # attach the .deb to the release on v* tags
 
 jobs:
   deb:
